@@ -18,7 +18,16 @@ Plataforma imobiliária Django com frontend premium estilo "Luxo Moderno". Repro
 - **DiasVisita** — `dia: CharField(max_length=20)`
 - **Horario** — `horario: TimeField()`
 - **Imovel** — imagens (M2M Imagen), valor (Float), quartos (Int), tamanho (Float), cidade (FK Cidade), rua (Char 50), tipo (choices: Venda/Aluguel), tipo_imovel (choices: Apartamento/Casa), numero (Int), descricao (Text), dias_visita (M2M DiasVisita), horarios (M2M Horario)
-- **Visitas** — imovel (FK Imovel), usuario (FK User), dia (Char 20), horario (Time), status (choices: Agendado/Finalizado/Cancelado, default=Agendado)
+- **Visitas** — imovel (FK Imovel), usuario (FK User), dia (Char 20), horario (Time), status (CharField max_length=1, choices: `('A','Agendado'), ('F','Finalizado'), ('C','Cancelado')`, default='A')
+
+### Métodos `__str__`
+
+- Imagen → `self.img.url`
+- Cidade → `self.nome`
+- DiasVisita → `self.dia`
+- Horario → `str(self.horario)`
+- Imovel → `self.rua`
+- Visitas → `self.usuario.username`
 
 ### Admin
 
@@ -87,7 +96,7 @@ Plataforma imobiliária Django com frontend premium estilo "Luxo Moderno". Repro
 - Imagem 220px de altura, tag de tipo (Venda/Aluguel) com pill glassmorphism no canto
 - Hover: translateY(-4px) + box-shadow forte
 - Preço em Playfair 26px rose gold, endereço e specs em muted
-- Modal de filtro Bootstrap com campos: preço mínimo/máximo, cidade (select), tipo (checkboxes)
+- Modal de filtro Bootstrap com campos: preço mínimo/máximo, cidade (select), tipo_imovel (checkboxes: Apartamento/Casa)
 
 ### Detalhe do Imóvel — Hero Carousel
 
@@ -137,21 +146,30 @@ Plataforma imobiliária Django com frontend premium estilo "Luxo Moderno". Repro
 
 ### imovel (GET)
 
-1. `get_object_or_404(Imovel, id=id)`
-2. Sugestões: mesma cidade, excluindo atual, limit 2
-3. Passa imovel, sugestões, id para template
+1. Login required
+2. `get_object_or_404(Imovel, id=id)`
+3. Sugestões: mesma cidade, excluindo atual, limit 2
+4. Passa imovel, sugestões, id para template
 
 ### agendar_visitas (POST)
 
-1. Recebe dia, horário, id_imovel do request.user
-2. Cria objeto Visitas e salva
-3. Redirect para `/agendamentos`
+1. Login required
+2. Recebe dia, horário, id_imovel do request.user
+3. Cria objeto Visitas e salva
+4. Redirect para `/agendamentos`
+
+### agendamentos (GET)
+
+1. Login required
+2. Filtra `Visitas.objects.filter(usuario=request.user)`
+3. Passa visitas para template
 
 ### cancelar_agendamento (GET)
 
-1. `get_object_or_404(Visitas, id=id)`
-2. Define status = "C", salva
-3. Redirect para `/agendamentos`
+1. Login required
+2. `get_object_or_404(Visitas, id=id)`
+3. Define status = "C", salva
+4. Redirect para `/agendamentos`
 
 ## Configurações Django (settings.py)
 
@@ -159,6 +177,7 @@ Plataforma imobiliária Django com frontend premium estilo "Luxo Moderno". Repro
 - MEDIA_ROOT, MEDIA_URL
 - TEMPLATES DIRS → `os.path.join(BASE_DIR, 'templates')`
 - MESSAGE_TAGS mapeando constants para classes Bootstrap alert
+- LOGIN_URL = '/auth/logar/'
 
 ## Estrutura de Arquivos
 
@@ -213,4 +232,6 @@ IMOB/
 2. **Glassmorphism nos formulários**: backdrop-filter blur + fundo semi-transparente para efeito de vidro fosco nos forms de auth.
 3. **Sem imagens decorativas nos inputs**: o tutorial original usa background-image nos inputs para ícones. O design luxury usa labels uppercase + inputs clean sem ícones.
 4. **Fontes via CDN**: Playfair Display + Inter carregadas do Google Fonts para evitar arquivos locais.
-5. **Um único CSS por app**: `cadastro.css` para autenticacao, `home.css` para plataforma (reutilizado em todas as páginas da plataforma).
+5. **Um único CSS por app**: `cadastro.css` para autenticacao, `home.css` para plataforma (reutilizado em todas as páginas da plataforma, contém estilos de cards, carrossel, specs, agendamentos).
+6. **Nomenclatura do PDF original**: nomes como `Imagen` (em vez de `Imagem`), `<str:id>` nas rotas, e `templates/static/` seguem fielmente o projeto PYSTACK WEEK 2.0 original.
+7. **Todas as views da plataforma requerem login** via `@login_required` decorator.
